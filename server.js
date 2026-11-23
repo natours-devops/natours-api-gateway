@@ -1,4 +1,5 @@
 const dotenv = require('dotenv');
+const { loadSecrets } = require('./utils/secretsManager');
 
 process.on('uncaughtException', (err) => {
   console.error('UNCAUGHT EXCEPTION! Shutting down...');
@@ -6,13 +7,25 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-dotenv.config({ path: './config.env' });
-const app = require('./app');
+if (process.env.NODE_ENV !== 'production') {
+  dotenv.config({ path: './config.env' });
+}
+let server;
 
-const port = process.env.PORT || 3000;
-const server = app.listen(port, () => console.log(`API Gateway running on port ${port}`));
+async function start() {
+  await loadSecrets();
+  const app = require('./app');
+  const port = process.env.PORT || 3000;
+  server = app.listen(port, () => console.log(`API Gateway running on port ${port}`));
+}
 
 process.on('unhandledRejection', (err) => {
   console.error(err.name, err.message);
-  server.close(() => process.exit(1));
+  if (server) server.close(() => process.exit(1));
+  else process.exit(1);
+});
+
+start().catch(() => {
+  console.error('API Gateway startup failed');
+  process.exit(1);
 });
