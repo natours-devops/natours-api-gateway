@@ -26,6 +26,14 @@ app.use(
 );
 if (process.env.NODE_ENV === "development") app.use(morgan("dev"));
 
+// for health checking of kubernetes (for health probes)
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'UP',
+    service: 'api-gateway'
+  })
+})
+
 app.use(
   rateLimit({
     max: 1000,
@@ -37,14 +45,6 @@ app.use(
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.use(cookieParser());
-
-// for health checking of kubernetes (for health probes)
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'UP',
-    service: 'api-gateway'
-  })
-})
 
 // JWT validation — injects x-user-id and x-user-role headers
 app.use(authMiddleware);
